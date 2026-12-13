@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import mimetypes
 import threading
 from pathlib import Path
 from typing import Any, Literal
@@ -51,6 +52,12 @@ from core.reader import (
     save_user_whitelist,
     validate_file_extension,
 )
+
+# Muat peta MIME bawaan OS lalu timpa .js/.css agar ES module tidak diblokir di Windows.
+mimetypes.init()
+mimetypes.add_type("text/javascript", ".js", strict=True)
+mimetypes.add_type("text/javascript", ".mjs", strict=True)
+mimetypes.add_type("text/css", ".css", strict=True)
 
 APP_VERSION = "2.0.0"
 PROJECT_ROOT = Path(__file__).resolve().parent

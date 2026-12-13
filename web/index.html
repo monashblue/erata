@@ -3,64 +3,375 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SuntingLokal v2.0 - Verifikasi Server</title>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      margin: 0;
-      padding: 2rem;
-      background: #f6f7f9;
-      color: #1f2937;
-    }
-    main {
-      max-width: 640px;
-      margin: 0 auto;
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      padding: 1.5rem;
-    }
-    h1 {
-      margin-top: 0;
-      font-size: 1.35rem;
-    }
-    pre {
-      background: #f3f4f6;
-      padding: 1rem;
-      border-radius: 6px;
-      overflow-x: auto;
-      font-size: 0.9rem;
-    }
-    .status-ok { color: #15803d; font-weight: 600; }
-    .status-err { color: #b91c1c; font-weight: 600; }
-  </style>
+  <title>SuntingLokal v2.0 - Swasunting Bahasa Indonesia Offline</title>
+  <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <main>
-    <h1>SuntingLokal v2.0 (Milestone 2)</h1>
-    <p id="status">Memeriksa koneksi ke API lokal...</p>
-    <pre id="payload">Memuat...</pre>
+  <header class="topbar" role="banner">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-name">SuntingLokal</span>
+        <span class="brand-version">v2.0</span>
+      </div>
+      <div class="doc-meta" title="Nama naskah aktif">
+        <span id="doc-filename" class="doc-filename">Naskah baru</span>
+        <span id="sync-status" class="sync-pill" data-state="idle">Siap</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions" role="toolbar" aria-label="Alat penyuntingan">
+      <input
+        id="file-input"
+        type="file"
+        accept=".txt,.md,.docx"
+        hidden
+      />
+      <button id="btn-upload" type="button" class="btn btn-secondary">
+        Unggah File
+      </button>
+
+      <div class="btn-group" aria-label="Riwayat perubahan">
+        <button
+          id="btn-undo"
+          type="button"
+          class="btn btn-ghost"
+          title="Urungkan perubahan (Ctrl+Z)"
+          disabled
+        >
+          Undo
+        </button>
+        <button
+          id="btn-redo"
+          type="button"
+          class="btn btn-ghost"
+          title="Ulangi perubahan (Ctrl+Y)"
+          disabled
+        >
+          Redo
+        </button>
+      </div>
+
+      <button id="btn-open-dict" type="button" class="btn btn-ghost">
+        Kamus
+        <span id="dict-badge-count" class="count-chip">0</span>
+      </button>
+
+      <button id="btn-open-settings" type="button" class="btn btn-ghost">
+        Aturan
+      </button>
+
+      <button id="btn-copy" type="button" class="btn btn-ghost" disabled>
+        Salin
+      </button>
+
+      <div id="export-dropdown" class="dropdown">
+        <button
+          id="btn-export-toggle"
+          type="button"
+          class="btn btn-primary"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          disabled
+        >
+          Unduh ▾
+        </button>
+        <div id="export-menu" class="dropdown-menu" role="menu" hidden>
+          <button
+            type="button"
+            class="dropdown-item"
+            role="menuitem"
+            data-export-format="docx"
+          >
+            <span class="dropdown-item-title">Dokumen Word (.docx)</span>
+            <span class="dropdown-item-desc">File baru hasil suntingan, file asli aman</span>
+          </button>
+          <button
+            type="button"
+            class="dropdown-item"
+            role="menuitem"
+            data-export-format="txt"
+          >
+            <span class="dropdown-item-title">Teks Polos (.txt)</span>
+            <span class="dropdown-item-desc">UTF-8 standar tanpa format tambahan</span>
+          </button>
+          <button
+            type="button"
+            class="dropdown-item"
+            role="menuitem"
+            data-export-format="md"
+          >
+            <span class="dropdown-item-title">Markdown (.md)</span>
+            <span class="dropdown-item-desc">Mempertahankan struktur heading naskah</span>
+          </button>
+          <hr class="dropdown-divider" />
+          <button
+            type="button"
+            class="dropdown-item"
+            role="menuitem"
+            data-export-format="report_md"
+          >
+            <span class="dropdown-item-title">Laporan Audit (.md)</span>
+            <span class="dropdown-item-desc">Statistik dan daftar lengkap seluruh temuan</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="global-error" class="error-banner" role="alert" hidden>
+    <span id="global-error-text"></span>
+    <button
+      id="btn-dismiss-error"
+      type="button"
+      class="btn-icon"
+      aria-label="Tutup pesan kesalahan"
+    >
+      ×
+    </button>
+  </div>
+
+  <main class="workspace" role="main">
+    <section id="editor-dropzone" class="editor-pane" aria-label="Area naskah">
+      <div class="editor-subbar">
+        <div class="stats-strip" aria-label="Statistik naskah">
+          <span class="stat-item"><strong id="stat-words">0</strong> kata</span>
+          <span class="stat-sep">·</span>
+          <span class="stat-item"><strong id="stat-sentences">0</strong> kalimat</span>
+          <span class="stat-sep">·</span>
+          <span class="stat-item"><strong id="stat-paragraphs">0</strong> paragraf</span>
+          <span class="stat-sep">·</span>
+          <span class="stat-item"><strong id="stat-reading">0.0</strong> mnt baca</span>
+        </div>
+
+        <div class="legend-strip" aria-label="Kode warna garis bawah">
+          <span class="legend-item"><i class="dot dot-kbbi"></i>KBBI</span>
+          <span class="legend-item"><i class="dot dot-eyd"></i>EYD</span>
+          <span class="legend-item"><i class="dot dot-ejaan_mekanis"></i>Mekanis</span>
+          <span class="legend-item"><i class="dot dot-gaya"></i>Gaya</span>
+          <button
+            id="btn-clear-text"
+            type="button"
+            class="btn-link"
+            title="Kosongkan naskah di editor"
+            disabled
+          >
+            Bersihkan
+          </button>
+        </div>
+      </div>
+
+      <div id="editor-scroll" class="editor-scroll">
+        <div class="editor-sheet">
+          <div class="editor-stage">
+            <div
+              id="editor-backdrop"
+              class="editor-layer editor-backdrop"
+              aria-hidden="true"
+            ></div>
+            <textarea
+              id="editor-textarea"
+              class="editor-layer editor-textarea"
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              aria-label="Editor naskah bahasa Indonesia"
+              placeholder="Tempel naskah Anda di sini, ketik langsung, atau seret file .docx / .txt / .md ke area ini.&#10;&#10;Klik kata bergaris bawah untuk melihat pratinjau Sebelum vs Sesudah dan menerapkan saran."
+            ></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div id="drop-overlay" class="drop-overlay" hidden>
+        <div class="drop-overlay-box">
+          <strong>Lepaskan file di sini</strong>
+          <span>Mendukung .docx, .txt, dan .md (maksimal 5 MB)</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="inspector-pane" aria-label="Inspektor saran penyuntingan">
+      <div class="inspector-header">
+        <div class="inspector-title-row">
+          <h2>Temuan <span id="inspector-total" class="total-badge">0</span></h2>
+          <button
+            id="btn-apply-all-safe"
+            type="button"
+            class="btn btn-safe"
+            title="Terapkan semua perbaikan aman secara otomatis (tidak mengubah saran yang butuh tinjauan)"
+            disabled
+          >
+            Terapkan Aman (0)
+          </button>
+        </div>
+
+        <div id="category-filters" class="filter-tabs" role="tablist" aria-label="Filter kategori">
+          <button type="button" class="filter-tab is-active" data-category="all">
+            Semua <span data-count-for="all">0</span>
+          </button>
+          <button type="button" class="filter-tab" data-category="kbbi">
+            KBBI <span data-count-for="kbbi">0</span>
+          </button>
+          <button type="button" class="filter-tab" data-category="eyd">
+            EYD <span data-count-for="eyd">0</span>
+          </button>
+          <button type="button" class="filter-tab" data-category="ejaan_mekanis">
+            Mekanis <span data-count-for="ejaan_mekanis">0</span>
+          </button>
+          <button type="button" class="filter-tab" data-category="gaya">
+            Gaya <span data-count-for="gaya">0</span>
+          </button>
+        </div>
+
+        <div class="inspector-subcontrols">
+          <label class="select-inline" for="confidence-filter">
+            <span>Keyakinan:</span>
+            <select id="confidence-filter">
+              <option value="all">Semua</option>
+              <option value="high">Tinggi (Aman)</option>
+              <option value="review">Perlu Tinjauan</option>
+            </select>
+          </label>
+          <button id="btn-restore-dismissed" type="button" class="btn-link" hidden>
+            Tampilkan diabaikan (0)
+          </button>
+        </div>
+      </div>
+
+      <div id="inspector-list" class="inspector-list" role="region" aria-live="polite">
+        <div class="empty-state">
+          <strong>Belum ada naskah</strong>
+          <p>Unggah file atau ketik teks di panel kiri untuk memulai pemeriksaan ejaan, EYD, KBBI, dan gaya bahasa.</p>
+        </div>
+      </div>
+    </aside>
   </main>
-  <script>
-    async function checkHealth() {
-      const statusEl = document.getElementById("status");
-      const payloadEl = document.getElementById("payload");
-      try {
-        const res = await fetch("/api/health");
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.error?.message || "Server mengembalikan error.");
-        }
-        statusEl.textContent = "Server lokal aktif dan siap digunakan.";
-        statusEl.className = "status-ok";
-        payloadEl.textContent = JSON.stringify(data, null, 2);
-      } catch (err) {
-        statusEl.textContent = "Gagal terhubung ke API lokal.";
-        statusEl.className = "status-err";
-        payloadEl.textContent = String(err);
-      }
-    }
-    checkHealth();
-  </script>
+
+  <!-- Modal Kamus Pribadi & Whitelist -->
+  <div id="dictionary-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dict-modal-title" hidden>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="dict-modal-title">Kamus Pribadi & Whitelist</h3>
+          <p class="modal-subtitle">Disimpan lokal di folder data/ proyek dan langsung aktif tanpa restart.</p>
+        </div>
+        <button id="btn-close-dict" type="button" class="btn-icon" aria-label="Tutup modal kamus">×</button>
+      </div>
+
+      <div id="dict-tabs" class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab is-active" data-dict-tab="whitelist">
+          Whitelist (Pengecualian)
+        </button>
+        <button type="button" class="modal-tab" data-dict-tab="custom">
+          Kamus Pribadi (Ganti Kata)
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div id="panel-whitelist" class="dict-panel">
+          <form id="form-add-whitelist" class="inline-form">
+            <input
+              id="input-whitelist-word"
+              type="text"
+              placeholder="Tambah kata atau istilah yang sengaja dipakai (mis. startup, fintech)"
+              required
+            />
+            <button type="submit" class="btn btn-primary">Tambah</button>
+          </form>
+          <input
+            id="search-whitelist"
+            type="search"
+            class="search-input"
+            placeholder="Cari kata di whitelist..."
+          />
+          <ul id="whitelist-items" class="dict-list"></ul>
+        </div>
+
+        <div id="panel-custom" class="dict-panel" hidden>
+          <form id="form-add-custom" class="inline-form inline-form-double">
+            <input
+              id="input-custom-source"
+              type="text"
+              placeholder="Kata/frasa sumber (mis. ngoding)"
+              required
+            />
+            <input
+              id="input-custom-suggestion"
+              type="text"
+              placeholder="Saran baku/pilihan (mis. memprogram)"
+              required
+            />
+            <button type="submit" class="btn btn-primary">Simpan</button>
+          </form>
+          <input
+            id="search-custom"
+            type="search"
+            class="search-input"
+            placeholder="Cari entri kamus pribadi..."
+          />
+          <ul id="custom-items" class="dict-list"></ul>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span id="dict-builtin-summary" class="muted-text">Memuat statistik kamus bawaan...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan Ambang Batas Gaya -->
+  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="settings-modal-title">Pengaturan Ambang Batas</h3>
+          <p class="modal-subtitle">Sesuaikan sensitivitas pemeriksaan gaya bahasa non-fiksi.</p>
+        </div>
+        <button id="btn-close-settings" type="button" class="btn-icon" aria-label="Tutup pengaturan">×</button>
+      </div>
+
+      <form id="form-settings" class="modal-body settings-form">
+        <label class="field-row" for="cfg-max-sentence">
+          <span class="field-label">
+            <strong>Batas kata per kalimat</strong>
+            <small>Kalimat di atas angka ini ditandai sebagai terlalu panjang.</small>
+          </span>
+          <input id="cfg-max-sentence" type="number" min="5" max="500" value="30" required />
+        </label>
+
+        <label class="field-row" for="cfg-max-paragraph">
+          <span class="field-label">
+            <strong>Batas kata per paragraf</strong>
+            <small>Paragraf di atas angka ini disarankan dipecah agar mudah dipindai.</small>
+          </span>
+          <input id="cfg-max-paragraph" type="number" min="20" max="2000" value="150" required />
+        </label>
+
+        <label class="field-row" for="cfg-min-repetition">
+          <span class="field-label">
+            <strong>Minimal pengulangan kata per paragraf</strong>
+            <small>Menandai kata non-stopword yang berulang terlalu rapat.</small>
+          </span>
+          <input id="cfg-min-repetition" type="number" min="2" max="50" value="3" required />
+        </label>
+
+        <label class="field-row" for="cfg-min-word-len">
+          <span class="field-label">
+            <strong>Panjang minimal kata pengulangan</strong>
+            <small>Kata pendek di bawah batas huruf ini tidak dihitung sebagai pengulangan.</small>
+          </span>
+          <input id="cfg-min-word-len" type="number" min="1" max="30" value="4" required />
+        </label>
+
+        <div class="modal-actions">
+          <button id="btn-reset-settings" type="button" class="btn btn-ghost">Reset Bawaan</button>
+          <button type="submit" class="btn btn-primary">Simpan & Analisis Ulang</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="/static/js/main.js"></script>
 </body>
 </html>
