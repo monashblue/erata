@@ -1,0 +1,250 @@
+{
+  "adalah merupakan": {
+    "suggestion": "merupakan",
+    "reason": "Pleonasme: 'adalah' dan 'merupakan' memiliki fungsi predikatif yang sama."
+  },
+  "agar supaya": {
+    "suggestion": "agar",
+    "reason": "Pleonasme: gunakan salah satu saja ('agar' atau 'supaya')."
+  },
+  "amat sangat": {
+    "suggestion": "sangat",
+    "reason": "Penguat ganda yang mubazir; cukup gunakan satu kata penguat."
+  },
+  "apabila jika": {
+    "suggestion": "apabila",
+    "reason": "Konjungsi syarat ganda; pilih 'apabila' atau 'jika' saja."
+  },
+  "bahkan juga": {
+    "suggestion": "bahkan",
+    "reason": "Kata 'juga' berlebihan setelah 'bahkan'."
+  },
+  "berbagai macam-macam": {
+    "suggestion": "berbagai macam",
+    "reason": "Bentuk jamak ganda; 'berbagai' sudah bermakna jamak."
+  },
+  "berdasarkan pada": {
+    "suggestion": "berdasarkan",
+    "reason": "Preposisi 'pada' tidak diperlukan setelah 'berdasarkan'."
+  },
+  "bisa dibilang": {
+    "suggestion": null,
+    "reason": "Frasa pengisi (filler) bergaya lisan; pertimbangkan pernyataan yang lebih langsung."
+  },
+  "boleh dikatakan": {
+    "suggestion": null,
+    "reason": "Frasa pengisi (filler); pertimbangkan langsung menulis inti pernyataan."
+  },
+  "contohnya seperti": {
+    "suggestion": "contohnya",
+    "reason": "Pleonasme: gunakan 'contohnya' atau 'seperti' saja."
+  },
+  "cuma sekadar": {
+    "suggestion": "sekadar",
+    "reason": "Pleonasme: 'sekadar' sudah mengandung makna pembatasan."
+  },
+  "dalam rangka untuk": {
+    "suggestion": "untuk",
+    "reason": "Frasa tujuan terlalu panjang; 'untuk' lebih ringkas dan efektif."
+  },
+  "demi untuk": {
+    "suggestion": "demi",
+    "reason": "Pleonasme: gunakan 'demi' atau 'untuk' saja."
+  },
+  "dengan tujuan untuk": {
+    "suggestion": "untuk",
+    "reason": "Frasa tujuan berulang; cukup gunakan 'untuk'."
+  },
+  "di era sekarang ini": {
+    "suggestion": "saat ini",
+    "reason": "Frasa waktu mubazir; 'saat ini' atau 'pada era ini' lebih padat."
+  },
+  "disebabkan karena": {
+    "suggestion": "disebabkan oleh",
+    "reason": "Pleonasme sebab-akibat; gunakan 'disebabkan oleh' atau 'karena'."
+  },
+  "hadirin sekalian": {
+    "suggestion": "hadirin",
+    "reason": "Kata 'hadirin' sudah bermakna jamak sehingga tidak perlu 'sekalian'."
+  },
+  "hal ini dikarenakan": {
+    "suggestion": "hal ini disebabkan oleh",
+    "reason": "Bentuk 'dikarenakan' tidak baku; gunakan 'disebabkan oleh' atau 'karena'."
+  },
+  "hanya sekadar saja": {
+    "suggestion": "sekadar",
+    "reason": "Tiga kata pembatas sekaligus; cukup gunakan 'sekadar'."
+  },
+  "hanya semata-mata": {
+    "suggestion": "semata-mata",
+    "reason": "Pleonasme: 'semata-mata' sudah bermakna 'hanya'."
+  },
+  "jika seandainya": {
+    "suggestion": "jika",
+    "reason": "Konjungsi pengandaian ganda; pilih salah satu."
+  },
+  "karena disebabkan": {
+    "suggestion": "disebabkan",
+    "reason": "Pleonasme sebab-akibat; gunakan 'karena' atau 'disebabkan oleh'."
+  },
+  "kembali lagi": {
+    "suggestion": "kembali",
+    "reason": "Pleonasme: kata 'kembali' sudah mengandung makna berulang."
+  },
+  "maju ke depan": {
+    "suggestion": "maju",
+    "reason": "Pleonasme arah: 'maju' sudah berarti bergerak ke depan."
+  },
+  "manakala ketika": {
+    "suggestion": "ketika",
+    "reason": "Konjungsi waktu ganda; pilih salah satu."
+  },
+  "masuk ke dalam": {
+    "suggestion": "masuk ke",
+    "reason": "Pleonasme arah: periksa apakah cukup ditulis 'masuk ke' atau 'masuk'."
+  },
+  "mengulang kembali": {
+    "suggestion": "mengulang",
+    "reason": "Pleonasme: 'mengulang' sudah bermakna melakukan kembali."
+  },
+  "meskipun demikian namun": {
+    "suggestion": "meskipun demikian",
+    "reason": "Konjungsi pertentangan ganda; pilih salah satu."
+  },
+  "mulai dari sejak": {
+    "suggestion": "sejak",
+    "reason": "Penanda awal waktu berulang; cukup gunakan 'sejak'."
+  },
+  "mundur ke belakang": {
+    "suggestion": "mundur",
+    "reason": "Pleonasme arah: 'mundur' sudah berarti bergerak ke belakang."
+  },
+  "naik ke atas": {
+    "suggestion": "naik ke",
+    "reason": "Pleonasme arah: periksa apakah cukup ditulis 'naik ke' atau 'naik'."
+  },
+  "namun tetapi": {
+    "suggestion": "namun",
+    "reason": "Konjungsi pertentangan ganda; pilih salah satu."
+  },
+  "oleh karena itu maka": {
+    "suggestion": "oleh karena itu",
+    "reason": "Konjungsi simpulan ganda; hapus kata 'maka'."
+  },
+  "oleh sebab itu maka": {
+    "suggestion": "oleh sebab itu",
+    "reason": "Konjungsi simpulan ganda; hapus kata 'maka'."
+  },
+  "pada dasarnya": {
+    "suggestion": null,
+    "reason": "Frasa pengisi (filler); sering kali kalimat lebih tajam jika frasa ini dihapus."
+  },
+  "pada saat ketika": {
+    "suggestion": "ketika",
+    "reason": "Penanda waktu berulang; cukup gunakan 'ketika' atau 'saat'."
+  },
+  "paling terbaik": {
+    "suggestion": "terbaik",
+    "reason": "Superlatif ganda: awalan 'ter-' sudah bermakna 'paling'."
+  },
+  "paling terdepan": {
+    "suggestion": "terdepan",
+    "reason": "Superlatif ganda: awalan 'ter-' sudah bermakna 'paling'."
+  },
+  "paling terpenting": {
+    "suggestion": "terpenting",
+    "reason": "Superlatif ganda: awalan 'ter-' sudah bermakna 'paling'."
+  },
+  "paling tertinggi": {
+    "suggestion": "tertinggi",
+    "reason": "Superlatif ganda: awalan 'ter-' sudah bermakna 'paling'."
+  },
+  "para bapak-bapak": {
+    "suggestion": "bapak-bapak",
+    "reason": "Bentuk jamak ganda; pilih 'para bapak' atau 'bapak-bapak'."
+  },
+  "para hadirin sekalian": {
+    "suggestion": "hadirin",
+    "reason": "Bentuk jamak berulang tiga kali; cukup gunakan 'hadirin'."
+  },
+  "para ibu-ibu": {
+    "suggestion": "ibu-ibu",
+    "reason": "Bentuk jamak ganda; pilih 'para ibu' atau 'ibu-ibu'."
+  },
+  "para mahasiswa-mahasiswa": {
+    "suggestion": "para mahasiswa",
+    "reason": "Bentuk jamak ganda; pilih 'para mahasiswa' atau 'mahasiswa-mahasiswa'."
+  },
+  "para pembaca-pembaca": {
+    "suggestion": "para pembaca",
+    "reason": "Bentuk jamak ganda; pilih 'para pembaca' atau 'pembaca'."
+  },
+  "para penulis-penulis": {
+    "suggestion": "para penulis",
+    "reason": "Bentuk jamak ganda; pilih 'para penulis' atau 'penulis'."
+  },
+  "para siswa-siswa": {
+    "suggestion": "para siswa",
+    "reason": "Bentuk jamak ganda; pilih 'para siswa' atau 'siswa-siswa'."
+  },
+  "perlu diketahui bahwa": {
+    "suggestion": null,
+    "reason": "Frasa pembuka mubazir; pertimbangkan langsung menyampaikan informasinya."
+  },
+  "saat ini sekarang": {
+    "suggestion": "saat ini",
+    "reason": "Penanda waktu berulang; gunakan 'saat ini' atau 'sekarang'."
+  },
+  "saling membantu satu sama lain": {
+    "suggestion": "saling membantu",
+    "reason": "Pleonasme: 'saling' sudah bermakna 'satu sama lain'."
+  },
+  "sangat sekali": {
+    "suggestion": "sangat",
+    "reason": "Penguat ganda; pilih 'sangat' atau 'sekali' saja."
+  },
+  "sebab karena": {
+    "suggestion": "karena",
+    "reason": "Konjungsi sebab ganda; gunakan salah satu."
+  },
+  "sejak dari": {
+    "suggestion": "sejak",
+    "reason": "Preposisi waktu ganda; cukup gunakan 'sejak'."
+  },
+  "sejujurnya": {
+    "suggestion": null,
+    "reason": "Kata pengisi (filler); pada naskah non-fiksi objektif sering bisa dihilangkan."
+  },
+  "seperti misalnya": {
+    "suggestion": "misalnya",
+    "reason": "Pleonasme: pilih 'seperti' atau 'misalnya' saja."
+  },
+  "tetapi namun": {
+    "suggestion": "namun",
+    "reason": "Konjungsi pertentangan ganda; pilih salah satu."
+  },
+  "tidak dapat dipungkiri bahwa": {
+    "suggestion": null,
+    "reason": "Frasa klise dan panjang; pertimbangkan langsung menuliskan faktanya."
+  },
+  "turun ke bawah": {
+    "suggestion": "turun ke",
+    "reason": "Pleonasme arah: periksa apakah cukup ditulis 'turun ke' atau 'turun'."
+  },
+  "walaupun demikian namun": {
+    "suggestion": "walaupun demikian",
+    "reason": "Konjungsi pertentangan ganda; pilih salah satu."
+  },
+  "yaitu adalah": {
+    "suggestion": "yaitu",
+    "reason": "Penghubung pemerincian ganda; pilih 'yaitu' atau 'adalah'."
+  },
+  "yakni adalah": {
+    "suggestion": "yakni",
+    "reason": "Penghubung pemerincian ganda; pilih 'yakni' atau 'adalah'."
+  },
+  "zaman sekarang ini": {
+    "suggestion": "saat ini",
+    "reason": "Frasa waktu panjang dan kurang ekonomis; gunakan 'saat ini' atau 'kini'."
+  }
+}
