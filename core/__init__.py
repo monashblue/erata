@@ -39,11 +39,6 @@ from core.exporter import (
     export_to_text_bytes,
     sanitize_export_filename,
 )
-from core.highlighter import (
-    HIGHLIGHTER_CSS,
-    render_highlight_legend_html,
-    render_highlighted_html,
-)
 from core.models import (
     CATEGORY_EYD,
     CATEGORY_KBBI,

@@ -22,7 +22,6 @@ from core.analyzer import (
     split_paragraphs,
     split_sentences,
 )
-from core.highlighter import render_highlight_legend_html, render_highlighted_html
 from core.reader import (
     MAX_FILE_SIZE_BYTES,
     EmptyInputError,
@@ -237,51 +236,6 @@ class TestCoreAnalysis(unittest.TestCase):
             AnalysisConfig(min_word_repetition=1)
 
 
-class TestHighlighterAndSecurity(unittest.TestCase):
-    def test_highlighter_escapes_html_and_xss_payloads(self) -> None:
-        malicious = (
-            '<script>alert("xss")</script> '
-            '<img src=x onerror="alert(1)"> & <b>analisa</b> < 5.'
-        )
-        result = analyze_text(malicious)
-        rendered = render_highlighted_html(result)
-
-        self.assertNotIn("<script>", rendered)
-        self.assertNotIn("<img", rendered)
-        self.assertNotIn("<b>", rendered)
-        self.assertIn("&lt;script&gt;", rendered)
-        self.assertIn("&lt;img", rendered)
-        self.assertIn("&amp;", rendered)
-        self.assertIn("sl-nonstandard", rendered)
-
-    def test_highlighter_filters_overlap_and_duplicate_sentences(self) -> None:
-        text = (
-            "Analisa analisa analisa ini sengaja dibuat panjang melewati batas lima kata. "
-            "Analisa analisa analisa ini sengaja dibuat panjang melewati batas lima kata."
-        )
-        result = analyze_text(
-            text,
-            config=AnalysisConfig(
-                max_sentence_words=5,
-                max_paragraph_words=120,
-                min_word_repetition=3,
-            ),
-        )
-        all_on = render_highlighted_html(result, True, True, True)
-        self.assertEqual(all_on.count("sl-long-sentence"), 2)
-        self.assertIn("sl-both", all_on)
-
-        only_kbbi = render_highlighted_html(result, False, True, False)
-        self.assertNotIn("sl-long-sentence", only_kbbi)
-        self.assertIn("sl-nonstandard", only_kbbi)
-        self.assertNotIn("sl-both", only_kbbi)
-
-        all_off = render_highlighted_html(result, False, False, False)
-        self.assertNotIn("sl-long-sentence", all_off)
-        self.assertNotIn("<mark", all_off)
-        self.assertIn("sl-legend", render_highlight_legend_html())
-
-
 class TestEdgeCasesAndPerformance(unittest.TestCase):
     def test_empty_and_whitespace_inputs(self) -> None:
         for empty_sample in ("", " ", "\n\n\t  \r\n", "\ufeff   "):
@@ -301,9 +255,6 @@ class TestEdgeCasesAndPerformance(unittest.TestCase):
         self.assertEqual(len(result.word_repetitions), 0)
         self.assertEqual(len(result.nonstandard_words), 0)
 
-        rendered = render_highlighted_html(result)
-        self.assertIn("&lt; &gt; &amp;", rendered)
-        self.assertIn("!!! ??? ---", rendered)
 
     def test_markdown_horizontal_rule_and_text_without_punctuation(self) -> None:
         text = "Judul Tanpa Titik\n\n---\n\nIsi paragraf tanpa tanda titik di akhir"
@@ -317,8 +268,6 @@ class TestEdgeCasesAndPerformance(unittest.TestCase):
         result = analyze_text(text)
         self.assertEqual(result.stats.sentence_count, 1)
         self.assertEqual(len(result.nonstandard_words), 1)
-        rendered = render_highlighted_html(result)
-        self.assertNotIn("\x00", rendered)
 
     def test_corrupted_invalid_and_boundary_files(self) -> None:
         from docx import Document
@@ -377,11 +326,9 @@ class TestEdgeCasesAndPerformance(unittest.TestCase):
 
         start = time.perf_counter()
         result = analyze_text(document)
-        rendered = render_highlighted_html(result)
         elapsed = time.perf_counter() - start
 
         self.assertEqual(result.stats.word_count, 3000)
-        self.assertTrue(rendered.startswith('<div class="sl-preview">'))
         self.assertLess(elapsed, 2.0)
 
 
