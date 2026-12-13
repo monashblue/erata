@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuntingLokal v2.0 - Verifikasi Server</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 2rem;
+      background: #f6f7f9;
+      color: #1f2937;
+    }
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 1.5rem;
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.35rem;
+    }
+    pre {
+      background: #f3f4f6;
+      padding: 1rem;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 0.9rem;
+    }
+    .status-ok { color: #15803d; font-weight: 600; }
+    .status-err { color: #b91c1c; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>SuntingLokal v2.0 (Milestone 2)</h1>
+    <p id="status">Memeriksa koneksi ke API lokal...</p>
+    <pre id="payload">Memuat...</pre>
+  </main>
+  <script>
+    async function checkHealth() {
+      const statusEl = document.getElementById("status");
+      const payloadEl = document.getElementById("payload");
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error?.message || "Server mengembalikan error.");
+        }
+        statusEl.textContent = "Server lokal aktif dan siap digunakan.";
+        statusEl.className = "status-ok";
+        payloadEl.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        statusEl.textContent = "Gagal terhubung ke API lokal.";
+        statusEl.className = "status-err";
+        payloadEl.textContent = String(err);
+      }
+    }
+    checkHealth();
+  </script>
+</body>
+</html>
