@@ -242,9 +242,13 @@ export function createEditorController({
     }
   }
 
-  function applyReplacement(start, end, suggestion) {
+  function applyReplacement(start, end, suggestion, original) {
     const current = textareaEl.value;
     if (start < 0 || end < start || end > current.length) {
+      return null;
+    }
+    // Tolak jika teks di posisi itu sudah berubah sejak analisis terakhir.
+    if (typeof original === "string" && current.slice(start, end) !== original) {
       return null;
     }
     const nextText = `${current.slice(0, start)}${suggestion}${current.slice(end)}`;
@@ -267,7 +271,8 @@ export function createEditorController({
           typeof item.suggestion === "string" &&
           item.start >= 0 &&
           item.end >= item.start &&
-          item.end <= current.length
+          item.end <= current.length &&
+          current.slice(item.start, item.end) === item.original
       )
       .sort((a, b) => b.start - a.start || b.end - a.end);
 

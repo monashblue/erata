@@ -1,18 +1,21 @@
 :root {
-  --bg-canvas: #f3f0e8;
+  --bg-canvas: #f4efe3;
   --bg-surface: #fffdf8;
-  --bg-panel: #faf8f2;
-  --bg-subtle: #efebe0;
-  --border-light: #e5dfd3;
-  --border-strong: #cfc7b8;
+  --bg-panel: #faf6ec;
+  --bg-subtle: #ede6d4;
+  --border-light: #e4dccb;
+  --border-strong: #cbc0a9;
 
   --text-primary: #1f1d1a;
   --text-secondary: #565149;
-  --text-muted: #7c756b;
+  --text-muted: #6b645a;
 
-  --accent: #1c4e4f;
-  --accent-hover: #143b3c;
-  --accent-soft: #e6f0ef;
+  --accent: #0b6b69;
+  --accent-hover: #084f4d;
+  --accent-soft: #dff1ee;
+  --marker: rgba(11, 107, 105, 0.3);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   --cat-kbbi: #c0392b;
   --cat-kbbi-bg: rgba(192, 57, 43, 0.12);
@@ -40,9 +43,9 @@
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
 
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --shadow-sm: 0 1px 2px rgba(31, 29, 26, 0.06);
-  --shadow-md: 0 10px 28px rgba(31, 29, 26, 0.12);
+  --radius-md: 12px;
+  --shadow-sm: 0 1px 2px rgba(60, 44, 20, 0.07), 0 2px 6px rgba(60, 44, 20, 0.04);
+  --shadow-md: 0 8px 22px rgba(60, 44, 20, 0.14);
 }
 
 *,
@@ -107,6 +110,10 @@ body {
   font-size: 16px;
   letter-spacing: -0.02em;
   color: var(--text-primary);
+  /* Motif stabilo: sapuan penanda di bawah nama, seperti teks yang disorot penyunting */
+  background: linear-gradient(transparent 58%, var(--marker) 58%, var(--marker) 92%, transparent 92%);
+  padding: 0 3px;
+  margin: 0 -3px;
 }
 
 .brand-version {
@@ -706,25 +713,22 @@ body {
 .issue-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-light);
-  border-left: 4px solid var(--border-strong);
   border-radius: var(--radius-md);
   padding: 12px 13px;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
-  transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.1s ease;
+  transition: border-color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out), transform 0.16s var(--ease-out);
 }
 
 .issue-card:hover {
   border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
 }
 
-.issue-card[data-category="kbbi"] { border-left-color: var(--cat-kbbi); }
-.issue-card[data-category="eyd"] { border-left-color: var(--cat-eyd); }
-.issue-card[data-category="ejaan_mekanis"] { border-left-color: var(--cat-mech); }
-.issue-card[data-category="gaya"] { border-left-color: var(--cat-gaya); }
-
+/* Kategori sudah ada di lencana dan sorotan editor; tepi kiri hanya menandai kartu aktif. */
 .issue-card.is-active {
-  box-shadow: 0 0 0 2px rgba(28, 78, 79, 0.22), var(--shadow-sm);
+  box-shadow: inset 4px 0 0 var(--accent), 0 0 0 2px var(--marker), var(--shadow-sm);
   border-color: var(--accent);
 }
 
@@ -1163,5 +1167,146 @@ body {
 
   .inline-form-double {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Penyegaran tampilan: interaksi, gerak, dan fokus
+   Dial: ENERGY 2 / RHYTHM 2 / MOTION 2. Gerak hanya menjawab aksi pengguna
+   (hover, klik, kartu muncul sekali, dialog, toast); tidak ada animasi berulang.
+   ========================================================================== */
+
+button,
+select,
+label[for],
+summary,
+[role="button"],
+[role="tab"] {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.btn {
+  transition: background-color 0.16s var(--ease-out), border-color 0.16s var(--ease-out),
+    color 0.16s var(--ease-out), transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-primary:hover:not(:disabled) {
+  box-shadow: 0 4px 10px rgba(11, 107, 105, 0.28);
+}
+
+.btn-safe {
+  background: var(--accent-soft);
+  border-color: rgba(11, 107, 105, 0.35);
+}
+
+.btn-safe:hover:not(:disabled) {
+  background: #cfe9e5;
+}
+
+/* Tab filter aktif memakai aksen; satu-satunya kontrol terpilih di panel inspektur. */
+.filter-tab {
+  transition: background-color 0.16s var(--ease-out), color 0.16s var(--ease-out),
+    border-color 0.16s var(--ease-out);
+}
+
+.filter-tab.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.total-badge,
+.count-chip,
+.filter-tab span,
+.stats-strip strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lembar naskah terasa seperti kertas: bayangan hangat dan sudut lebih lembut */
+.editor-sheet {
+  box-shadow: 0 1px 0 var(--border-light), 0 12px 32px rgba(60, 44, 20, 0.09);
+}
+
+/* Keadaan kosong: judul bergaya editorial, bukan teks tebal polos */
+.empty-state strong {
+  font-family: var(--font-editor);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  display: inline;
+  background: linear-gradient(transparent 62%, var(--marker) 62%, var(--marker) 92%, transparent 92%);
+  padding: 0 2px;
+}
+
+.empty-state p {
+  margin-top: 10px;
+}
+
+/* Gerak: masuk sekali, 160-260 ms */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.issue-card {
+  animation: rise-in 0.22s var(--ease-out) backwards;
+}
+
+.issue-card:nth-child(2) { animation-delay: 0.03s; }
+.issue-card:nth-child(3) { animation-delay: 0.06s; }
+.issue-card:nth-child(4) { animation-delay: 0.09s; }
+.issue-card:nth-child(n + 5) { animation-delay: 0.12s; }
+
+.modal-dialog {
+  animation: pop-in 0.2s var(--ease-out);
+}
+
+.modal-backdrop {
+  animation: rise-in 0.16s ease-out;
+}
+
+.toast {
+  animation: toast-in 0.22s var(--ease-out);
+}
+
+.hl-active {
+  transition: background-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

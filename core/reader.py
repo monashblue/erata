@@ -20,19 +20,19 @@ DEFAULT_USER_WHITELIST_PATH = DATA_DIR / "user_whitelist.json"
 DEFAULT_USER_DICTIONARY_PATH = DATA_DIR / "user_dictionary.json"
 
 
-class SuntingLokalError(Exception):
+class ErataError(Exception):
     """Base exception dengan pesan ramah pengguna."""
 
 
-class FileReadError(SuntingLokalError):
+class FileReadError(ErataError):
     """Error saat validasi atau pembacaan file."""
 
 
-class EmptyInputError(SuntingLokalError):
+class EmptyInputError(ErataError):
     """Error saat teks input atau isi file kosong."""
 
 
-class InvalidConfigError(SuntingLokalError):
+class InvalidConfigError(ErataError):
     """Error saat nilai ambang batas analisis atau data kamus tidak valid."""
 
 
@@ -132,17 +132,23 @@ def read_file_path(file_path: str | Path) -> str:
     return read_file_bytes(path.name, path.read_bytes())
 
 
-def load_stopwords(json_path: str | Path | None = None) -> frozenset[str]:
-    path = Path(json_path) if json_path is not None else DEFAULT_STOPWORDS_PATH
+def _read_json(path: Path, label: str, *, missing_ok: bool = False) -> object | None:
+    """Baca file JSON; kembalikan None jika file tidak ada dan missing_ok=True."""
     if not path.exists():
-        raise FileReadError(f"File stopwords tidak ditemukan: {path}")
-
+        if missing_ok:
+            return None
+        raise FileReadError(f"File {label} tidak ditemukan: {path}")
     try:
-        raw_data = json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise FileReadError(
-            f"File stopwords tidak dapat dibaca sebagai JSON valid: {path}"
+            f"File {label} tidak dapat dibaca sebagai JSON valid: {path}"
         ) from exc
+
+
+def load_stopwords(json_path: str | Path | None = None) -> frozenset[str]:
+    path = Path(json_path) if json_path is not None else DEFAULT_STOPWORDS_PATH
+    raw_data = _read_json(path, "stopwords")
 
     if not isinstance(raw_data, list) or not all(isinstance(w, str) for w in raw_data):
         raise FileReadError(
@@ -154,15 +160,7 @@ def load_stopwords(json_path: str | Path | None = None) -> frozenset[str]:
 
 def load_kbbi_nonstandard(json_path: str | Path | None = None) -> dict[str, str]:
     path = Path(json_path) if json_path is not None else DEFAULT_KBBI_PATH
-    if not path.exists():
-        raise FileReadError(f"File kamus KBBI tidak ditemukan: {path}")
-
-    try:
-        raw_data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise FileReadError(
-            f"File kamus KBBI tidak dapat dibaca sebagai JSON valid: {path}"
-        ) from exc
+    raw_data = _read_json(path, "kamus KBBI")
 
     if not isinstance(raw_data, dict) or not all(
         isinstance(k, str) and isinstance(v, str) for k, v in raw_data.items()
@@ -182,15 +180,9 @@ def load_kbbi_nonstandard(json_path: str | Path | None = None) -> dict[str, str]
 
 def load_user_whitelist(json_path: str | Path | None = None) -> frozenset[str]:
     path = Path(json_path) if json_path is not None else DEFAULT_USER_WHITELIST_PATH
-    if not path.exists():
+    raw_data = _read_json(path, "whitelist pengguna", missing_ok=True)
+    if raw_data is None:
         return frozenset()
-
-    try:
-        raw_data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise FileReadError(
-            f"File whitelist pengguna tidak dapat dibaca sebagai JSON valid: {path}"
-        ) from exc
 
     if not isinstance(raw_data, list) or not all(isinstance(w, str) for w in raw_data):
         raise FileReadError(
@@ -225,15 +217,9 @@ def save_user_whitelist(
 
 def load_user_dictionary(json_path: str | Path | None = None) -> dict[str, str]:
     path = Path(json_path) if json_path is not None else DEFAULT_USER_DICTIONARY_PATH
-    if not path.exists():
+    raw_data = _read_json(path, "kamus pribadi", missing_ok=True)
+    if raw_data is None:
         return {}
-
-    try:
-        raw_data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise FileReadError(
-            f"File kamus pribadi tidak dapat dibaca sebagai JSON valid: {path}"
-        ) from exc
 
     if not isinstance(raw_data, dict) or not all(
         isinstance(k, str) and isinstance(v, str) for k, v in raw_data.items()
@@ -285,15 +271,7 @@ def save_user_dictionary(
 
 def load_bound_forms(json_path: str | Path | None = None) -> dict[str, object]:
     path = Path(json_path) if json_path is not None else DEFAULT_BOUND_FORMS_PATH
-    if not path.exists():
-        raise FileReadError(f"File bentuk terikat tidak ditemukan: {path}")
-
-    try:
-        raw_data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise FileReadError(
-            f"File bentuk terikat tidak dapat dibaca sebagai JSON valid: {path}"
-        ) from exc
+    raw_data = _read_json(path, "bentuk terikat")
 
     if not isinstance(raw_data, dict):
         raise FileReadError("Format bentuk_terikat.json harus berupa objek JSON.")
@@ -339,15 +317,7 @@ def load_redundant_phrases(
     json_path: str | Path | None = None,
 ) -> dict[str, dict[str, str | None]]:
     path = Path(json_path) if json_path is not None else DEFAULT_REDUNDANT_PHRASES_PATH
-    if not path.exists():
-        raise FileReadError(f"File frasa mubazir tidak ditemukan: {path}")
-
-    try:
-        raw_data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise FileReadError(
-            f"File frasa mubazir tidak dapat dibaca sebagai JSON valid: {path}"
-        ) from exc
+    raw_data = _read_json(path, "frasa mubazir")
 
     if not isinstance(raw_data, dict):
         raise FileReadError("Format frasa_mubazir.json harus berupa objek JSON.")
@@ -377,15 +347,7 @@ def load_redundant_phrases(
 
 def load_di_ke_rules(json_path: str | Path | None = None) -> dict[str, object]:
     path = Path(json_path) if json_path is not None else DEFAULT_DI_KE_PATH
-    if not path.exists():
-        raise FileReadError(f"File pola di/ke tidak ditemukan: {path}")
-
-    try:
-        raw_data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise FileReadError(
-            f"File pola di/ke tidak dapat dibaca sebagai JSON valid: {path}"
-        ) from exc
+    raw_data = _read_json(path, "pola di/ke")
 
     if not isinstance(raw_data, dict):
         raise FileReadError("Format pola_di_ke.json harus berupa objek JSON.")

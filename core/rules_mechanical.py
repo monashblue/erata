@@ -13,6 +13,7 @@ from core.models import (
     ParagraphSpan,
     iter_paragraph_spans,
     make_issue,
+    overlaps_any,
 )
 
 URL_OR_EMAIL_PATTERN = re.compile(
@@ -56,10 +57,6 @@ def _find_abbreviation_spans(
     return spans
 
 
-def _overlaps_any(start: int, end: int, spans: Sequence[tuple[int, int]]) -> bool:
-    return any(start < sp_end and end > sp_start for sp_start, sp_end in spans)
-
-
 def _should_flag_lowercase_word(word: str) -> bool:
     if not word or not word[0].isalpha():
         return False
@@ -81,7 +78,7 @@ def _check_spacing_and_punctuation(
     space_before_spans: list[tuple[int, int]] = []
 
     for match in SPACE_BEFORE_PUNCT_PATTERN.finditer(line):
-        if _overlaps_any(match.start(), match.end(), url_spans):
+        if overlaps_any(match.start(), match.end(), url_spans):
             continue
         punct = match.group(1)
         space_before_spans.append(match.span())
@@ -102,7 +99,7 @@ def _check_spacing_and_punctuation(
         )
 
     for match in DOUBLE_SPACE_PATTERN.finditer(line):
-        if _overlaps_any(match.start(), match.end(), space_before_spans):
+        if overlaps_any(match.start(), match.end(), space_before_spans):
             continue
         issues.append(
             make_issue(
@@ -121,7 +118,7 @@ def _check_spacing_and_punctuation(
         )
 
     for match in SPACE_AFTER_OPEN_PUNCT_PATTERN.finditer(line):
-        if _overlaps_any(match.start(), match.end(), url_spans):
+        if overlaps_any(match.start(), match.end(), url_spans):
             continue
         opener = match.group(1)
         issues.append(
@@ -141,7 +138,7 @@ def _check_spacing_and_punctuation(
         )
 
     for match in MISSING_SPACE_PUNCT_PATTERN.finditer(line):
-        if _overlaps_any(match.start(), match.end(), url_spans):
+        if overlaps_any(match.start(), match.end(), url_spans):
             continue
         punct, next_char = match.group(1), match.group(2)
         issues.append(
@@ -161,7 +158,7 @@ def _check_spacing_and_punctuation(
         )
 
     for match in MISSING_SPACE_PERIOD_PATTERN.finditer(line):
-        if _overlaps_any(match.start(), match.end(), url_spans):
+        if overlaps_any(match.start(), match.end(), url_spans):
             continue
         period, next_word = match.group(1), match.group(2)
         issues.append(
@@ -274,7 +271,7 @@ def _check_sentence_capitalization(
     prefix_match = HEADING_OR_OPEN_PREFIX.match(line)
     first_pos = prefix_match.end() if prefix_match else 0
     first_word_match = FIRST_WORD_PATTERN.match(line, first_pos)
-    if first_word_match and not _overlaps_any(
+    if first_word_match and not overlaps_any(
         first_word_match.start(), first_word_match.end(), url_spans
     ):
         word = first_word_match.group(0)
@@ -290,7 +287,7 @@ def _check_sentence_capitalization(
                     end=span.start + first_word_match.end(),
                     paragraph_index=span.index,
                     suggestion=word[0].upper() + word[1:],
-                    replacement_safe=True,
+                    replacement_safe=False,
                     message="Awal paragraf atau kalimat sebaiknya diawali huruf kapital.",
                 )
             )
@@ -300,9 +297,9 @@ def _check_sentence_capitalization(
         # Elipsis (...) di tengah kalimat boleh dilanjutkan huruf kecil
         if len(punct) >= 2 and set(punct) == {"."}:
             continue
-        if _overlaps_any(boundary.start(1), boundary.end(1), abbr_spans):
+        if overlaps_any(boundary.start(1), boundary.end(1), abbr_spans):
             continue
-        if _overlaps_any(boundary.start(1), boundary.end(1), url_spans):
+        if overlaps_any(boundary.start(1), boundary.end(1), url_spans):
             continue
 
         next_pos = boundary.end()
@@ -312,7 +309,7 @@ def _check_sentence_capitalization(
         word_match = FIRST_WORD_PATTERN.match(line, next_pos)
         if not word_match:
             continue
-        if _overlaps_any(word_match.start(), word_match.end(), url_spans):
+        if overlaps_any(word_match.start(), word_match.end(), url_spans):
             continue
 
         word = word_match.group(0)
@@ -328,7 +325,7 @@ def _check_sentence_capitalization(
                     end=span.start + word_match.end(),
                     paragraph_index=span.index,
                     suggestion=word[0].upper() + word[1:],
-                    replacement_safe=True,
+                    replacement_safe=False,
                     message="Kata pertama setelah akhir kalimat sebaiknya diawali huruf kapital.",
                 )
             )

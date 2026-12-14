@@ -47,9 +47,9 @@ class TestModelsAndUserStorage(unittest.TestCase):
             self.assertEqual(load_user_whitelist(wl_path), frozenset())
             self.assertEqual(load_user_dictionary(dict_path), {})
 
-            saved_wl = save_user_whitelist(["SuntingLokal", "  Jum’at ", "suntinglokal"], wl_path)
-            self.assertEqual(saved_wl, ["jum'at", "suntinglokal"])
-            self.assertEqual(load_user_whitelist(wl_path), frozenset({"jum'at", "suntinglokal"}))
+            saved_wl = save_user_whitelist(["Erata", "  Jum’at ", "erata"], wl_path)
+            self.assertEqual(saved_wl, ["erata", "jum'at"])
+            self.assertEqual(load_user_whitelist(wl_path), frozenset({"jum'at", "erata"}))
 
             saved_dict = save_user_dictionary({"Koding": "pengodean", "Jum’at": "Jumat"}, dict_path)
             self.assertEqual(saved_dict, {"jum'at": "Jumat", "koding": "pengodean"})

@@ -70,6 +70,19 @@ class DocumentAnalysisResult:
     config: AnalysisConfig
 
     def to_dict(self) -> dict[str, object]:
+        # JavaScript menghitung posisi dalam unit UTF-16, Python per karakter Unicode.
+        # Karakter di luar BMP (misal emoji) bernilai 2 di JS, sehingga posisi perlu digeser.
+        shift = [0]
+        for ch in self.text:
+            shift.append(shift[-1] + (ord(ch) > 0xFFFF))
+        issues = [
+            {
+                **issue.to_dict(),
+                "start": issue.start + shift[issue.start],
+                "end": issue.end + shift[issue.end],
+            }
+            for issue in self.issues
+        ]
         return {
             "text": self.text,
             "stats": {
@@ -88,7 +101,7 @@ class DocumentAnalysisResult:
                 "min_word_repetition": self.config.min_word_repetition,
                 "min_repetition_word_length": self.config.min_repetition_word_length,
             },
-            "issues": [issue.to_dict() for issue in self.issues],
+            "issues": issues,
         }
 
 
@@ -103,6 +116,119 @@ def apply_issue_to_text(
             f"Rentang karakter ({start}, {end}) di luar batas panjang teks ({len(text)})."
         )
     return f"{text[:start]}{suggestion}{text[end:]}"
+
+
+def _style_issue(
+    text: str,
+    span: ParagraphSpan,
+    rule_id: str,
+    start: int,
+    end: int,
+    message: str,
+) -> Issue:
+    return make_issue(
+        text=text,
+        rule_id=rule_id,
+        category=CATEGORY_STYLE,
+        severity=SEVERITY_INFO,
+        confidence=CONFIDENCE_REVIEW,
+        start=start,
+        end=end,
+        paragraph_index=span.index,
+        suggestion=None,
+        replacement_safe=False,
+        message=message,
+    )
+
+
+def _dense_paragraph_issues(
+    text: str, span: ParagraphSpan, config: AnalysisConfig
+) -> list[Issue]:
+    word_count = len(extract_words(span.text))
+    if word_count <= config.max_paragraph_words:
+        return []
+    message = (
+        f"Paragraf {span.index} terdiri atas {word_count} kata "
+        f"(batas: {config.max_paragraph_words} kata). "
+        "Pertimbangkan memecahnya menjadi dua paragraf agar lebih mudah dipindai."
+    )
+    return [
+        _style_issue(text, span, "style_dense_paragraph", span.start, span.end, message)
+    ]
+
+
+def _long_sentence_issues(
+    text: str,
+    span: ParagraphSpan,
+    config: AnalysisConfig,
+    abbreviations: Sequence[str],
+) -> list[Issue]:
+    issues: list[Issue] = []
+    cursor = 0
+    for s_idx, sentence in enumerate(
+        split_sentences(span.text, abbreviations=abbreviations), start=1
+    ):
+        pos = span.text.find(sentence, cursor)
+        if pos == -1:
+            continue
+        cursor = pos + len(sentence)
+        word_count = len(extract_words(sentence))
+        if word_count > config.max_sentence_words:
+            message = (
+                f"Kalimat {s_idx} di paragraf {span.index} memiliki "
+                f"{word_count} kata (batas: {config.max_sentence_words} kata). "
+                "Pertimbangkan memecah kalimat atau memangkas klausa berlebih."
+            )
+            start = span.start + pos
+            issues.append(
+                _style_issue(
+                    text, span, "style_long_sentence", start, start + len(sentence), message
+                )
+            )
+    return issues
+
+
+def _repeated_word_issues(
+    text: str,
+    span: ParagraphSpan,
+    config: AnalysisConfig,
+    stopwords: Collection[str],
+    whitelist_set: Collection[str],
+) -> list[Issue]:
+    word_matches = list(LEXICAL_WORD_PATTERN.finditer(span.text))
+    counts: Counter[str] = Counter()
+    for match in word_matches:
+        raw_word = match.group(0)
+        norm_word = normalize_lookup_key(raw_word)
+        if (
+            len(raw_word) >= config.min_repetition_word_length
+            and any(ch.isalpha() for ch in raw_word)
+            and norm_word not in stopwords
+            and norm_word not in whitelist_set
+        ):
+            counts[norm_word] += 1
+
+    issues: list[Issue] = []
+    for match in word_matches:
+        norm_word = normalize_lookup_key(match.group(0))
+        count = counts.get(norm_word, 0)
+        if count < config.min_word_repetition:
+            continue
+        message = (
+            f"Kata '{norm_word}' muncul {count} kali di paragraf {span.index}. "
+            "Pertimbangkan memakai sinonim atau menyusun ulang kalimat."
+        )
+        issues.append(
+            _style_issue(
+                text,
+                span,
+                "style_word_repetition",
+                span.start + match.start(),
+                span.start + match.end(),
+                message,
+            )
+        )
+    return issues
 
 
 def detect_style_issues(
@@ -123,104 +249,12 @@ def detect_style_issues(
     )
 
     issues: list[Issue] = []
-
     for span in paragraph_spans:
-        line = span.text
-        paragraph_words = extract_words(line)
-
-        if len(paragraph_words) > config.max_paragraph_words:
-            issues.append(
-                make_issue(
-                    text=text,
-                    rule_id="style_dense_paragraph",
-                    category=CATEGORY_STYLE,
-                    severity=SEVERITY_INFO,
-                    confidence=CONFIDENCE_REVIEW,
-                    start=span.start,
-                    end=span.end,
-                    paragraph_index=span.index,
-                    suggestion=None,
-                    replacement_safe=False,
-                    message=(
-                        f"Paragraf {span.index} terdiri atas {len(paragraph_words)} kata "
-                        f"(batas: {config.max_paragraph_words} kata). "
-                        "Pertimbangkan memecahnya menjadi dua paragraf agar lebih mudah dipindai."
-                    ),
-                )
-            )
-
-        sentences = split_sentences(line, abbreviations=abbreviations)
-        cursor = 0
-        for s_idx, sentence in enumerate(sentences, start=1):
-            pos = line.find(sentence, cursor)
-            if pos == -1:
-                continue
-            cursor = pos + len(sentence)
-            word_count = len(extract_words(sentence))
-            if word_count > config.max_sentence_words:
-                issues.append(
-                    make_issue(
-                        text=text,
-                        rule_id="style_long_sentence",
-                        category=CATEGORY_STYLE,
-                        severity=SEVERITY_INFO,
-                        confidence=CONFIDENCE_REVIEW,
-                        start=span.start + pos,
-                        end=span.start + pos + len(sentence),
-                        paragraph_index=span.index,
-                        suggestion=None,
-                        replacement_safe=False,
-                        message=(
-                            f"Kalimat {s_idx} di paragraf {span.index} memiliki "
-                            f"{word_count} kata (batas: {config.max_sentence_words} kata). "
-                            "Pertimbangkan memecah kalimat atau memangkas klausa berlebih."
-                        ),
-                    )
-                )
-
-        word_matches = list(LEXICAL_WORD_PATTERN.finditer(line))
-        candidate_counts: Counter[str] = Counter()
-        for match in word_matches:
-            raw_word = match.group(0)
-            norm_word = normalize_lookup_key(raw_word)
-            if (
-                len(raw_word) >= config.min_repetition_word_length
-                and any(ch.isalpha() for ch in raw_word)
-                and norm_word not in normalized_stopwords
-                and norm_word not in whitelist_set
-            ):
-                candidate_counts[norm_word] += 1
-
-        repeated_words = {
-            word: count
-            for word, count in candidate_counts.items()
-            if count >= config.min_word_repetition
-        }
-        if repeated_words:
-            for match in word_matches:
-                norm_word = normalize_lookup_key(match.group(0))
-                count = repeated_words.get(norm_word)
-                if count is None:
-                    continue
-                issues.append(
-                    make_issue(
-                        text=text,
-                        rule_id="style_word_repetition",
-                        category=CATEGORY_STYLE,
-                        severity=SEVERITY_INFO,
-                        confidence=CONFIDENCE_REVIEW,
-                        start=span.start + match.start(),
-                        end=span.start + match.end(),
-                        paragraph_index=span.index,
-                        suggestion=None,
-                        replacement_safe=False,
-                        message=(
-                            f"Kata '{norm_word}' muncul {count} kali di paragraf {span.index}. "
-                            "Pertimbangkan memakai sinonim atau menyusun ulang kalimat."
-                        ),
-                    )
-                )
-
+        issues.extend(_dense_paragraph_issues(text, span, config))
+        issues.extend(_long_sentence_issues(text, span, config, abbreviations))
+        issues.extend(
+            _repeated_word_issues(text, span, config, normalized_stopwords, whitelist_set)
+        )
     return issues
 
 

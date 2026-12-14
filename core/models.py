@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, replace
 from typing import Sequence
 
@@ -192,3 +193,14 @@ def assign_issue_ids(issues: Sequence[Issue]) -> list[Issue]:
         replace(item, id=f"iss-{idx:04d}")
         for idx, item in enumerate(ordered, start=1)
     ]
+
+def overlaps_any(start: int, end: int, spans: Sequence[tuple[int, int]]) -> bool:
+    return any(start < sp_end and end > sp_start for sp_start, sp_end in spans)
+
+
+def phrase_to_regex(phrase: str) -> str:
+    """Ubah frasa kamus menjadi pola regex: spasi fleksibel, apostrof lurus/lengkung."""
+    escaped = re.escape(phrase)
+    escaped = escaped.replace(r"\ ", r"\s+")
+    escaped = escaped.replace(r"\'", "'").replace("'", r"['’]")
+    return escaped

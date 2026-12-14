@@ -1,4 +1,4 @@
-# SuntingLokal v2.0
+# Erata v2.0
 
 Alat swasunting bahasa Indonesia berbasis aturan (*rule-based*) untuk penulis non-fiksi, esais, dan editor. Aplikasi berjalan **100% lokal dan offline** di `127.0.0.1` tanpa koneksi internet, tanpa API berbayar, dan tanpa database eksternal.
 
@@ -17,7 +17,7 @@ Alat swasunting bahasa Indonesia berbasis aturan (*rule-based*) untuk penulis no
 ## Struktur Proyek
 
 ```text
-sunting-lokal/
+erata/
 ├── core/               # Mesin analisis, pembaca file, aturan EYD/KBBI/mekanis, dan ekspor
 ├── data/               # Kamus JSON lokal (KBBI, bentuk terikat, di/ke, frasa mubazir, user)
 ├── scripts/            # Skrip kurasi dan pembersihan kamus KBBI
@@ -39,7 +39,7 @@ sunting-lokal/
 ### Windows (PowerShell)
 
 ```powershell
-cd D:\sunting-lokal
+cd D:\erata
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -49,7 +49,7 @@ uvicorn server:app --host 127.0.0.1 --port 8000
 ### macOS (Terminal / zsh)
 
 ```bash
-cd ~/sunting-lokal
+cd ~/erata
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt

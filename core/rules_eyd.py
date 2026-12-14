@@ -13,6 +13,8 @@ from core.models import (
     ParagraphSpan,
     iter_paragraph_spans,
     make_issue,
+    overlaps_any,
+    phrase_to_regex,
     preserve_case,
 )
 from core.rules_lexical import LEXICAL_WORD_PATTERN, normalize_lookup_key
@@ -23,20 +25,57 @@ SEPARATED_DI_PATTERN = re.compile(
 )
 
 
-def _overlaps_any(start: int, end: int, spans: Sequence[tuple[int, int]]) -> bool:
-    return any(start < sp_end and end > sp_start for sp_start, sp_end in spans)
-
-
 def _pair_to_regex(phrase: str) -> str:
     escaped = re.escape(phrase)
     return escaped.replace(r"\ ", r"(?:[ \t]+|-)")
 
 
-def _phrase_to_regex(phrase: str) -> str:
-    escaped = re.escape(phrase)
-    escaped = escaped.replace(r"\ ", r"\s+")
-    escaped = escaped.replace(r"\'", "'").replace("'", r"['’]")
-    return escaped
+def _classify_prefix_match(
+    raw_match: str,
+    prefix: str,
+    sep: str,
+    follower: str,
+) -> tuple[str, str, bool, str] | None:
+    """Tentukan saran untuk 'bentuk terikat + kata'.
+
+    Mengembalikan (saran, keyakinan, aman_diterapkan, pesan), atau None bila
+    penulisan sudah benar atau tidak perlu ditandai.
+    """
+    follower_lower = follower.lower()
+    if follower.islower():
+        suggestion = preserve_case(raw_match, f"{prefix.lower()}{follower_lower}")
+        confidence, safe = CONFIDENCE_HIGH, True
+        message = (
+            f"Bentuk terikat '{prefix.lower()}-' yang diikuti kata dasar "
+            f"ditulis serangkai menjadi '{suggestion}'."
+        )
+    elif raw_match.isupper():
+        suggestion = f"{prefix}{follower}".upper()
+        confidence, safe = CONFIDENCE_REVIEW, False
+        message = (
+            f"Periksa apakah bentuk terikat '{raw_match}' sebaiknya "
+            f"ditulis serangkai menjadi '{suggestion}'."
+        )
+    elif sep == "-":
+        # Menurut EYD V, tanda hubung dipakai sebelum huruf kapital/singkatan (misal non-Indonesia, non-ASN)
+        return None
+    elif prefix.islower():
+        suggestion = f"{prefix}-{follower}"
+        confidence, safe = CONFIDENCE_REVIEW, False
+        message = (
+            f"Bentuk terikat sebelum kata berhuruf kapital atau singkatan "
+            f"diberi tanda hubung menurut EYD V: '{suggestion}'."
+        )
+    else:
+        suggestion = f"{prefix}{follower_lower}"
+        confidence, safe = CONFIDENCE_REVIEW, False
+        message = (
+            f"Tinjau penulisan bentuk terikat '{raw_match}': gunakan "
+            f"'{suggestion}' (atau '{prefix}-{follower}' jika diikuti nama diri)."
+        )
+    if suggestion == raw_match:
+        return None
+    return suggestion, confidence, safe, message
 
 
 def detect_bound_form_issues(
@@ -129,7 +168,7 @@ def detect_bound_form_issues(
 
         if prefix_pattern is not None:
             for match in prefix_pattern.finditer(line):
-                if _overlaps_any(match.start(), match.end(), occupied):
+                if overlaps_any(match.start(), match.end(), occupied):
                     continue
                 raw_match = match.group(0)
                 prefix, sep, follower = match.group(1), match.group(2), match.group(3)
@@ -144,44 +183,10 @@ def detect_bound_form_issues(
                 ):
                     continue
 
-                if follower.islower():
-                    suggestion = preserve_case(raw_match, f"{prefix.lower()}{follower_lower}")
-                    confidence = CONFIDENCE_HIGH
-                    safe = True
-                    message = (
-                        f"Bentuk terikat '{prefix.lower()}-' yang diikuti kata dasar "
-                        f"ditulis serangkai menjadi '{suggestion}'."
-                    )
-                elif raw_match.isupper():
-                    suggestion = f"{prefix}{follower}".upper()
-                    confidence = CONFIDENCE_REVIEW
-                    safe = False
-                    message = (
-                        f"Periksa apakah bentuk terikat '{raw_match}' sebaiknya "
-                        f"ditulis serangkai menjadi '{suggestion}'."
-                    )
-                elif sep == "-":
-                    # Menurut EYD V, tanda hubung dipakai sebelum huruf kapital/singkatan (misal non-Indonesia, non-ASN)
+                verdict = _classify_prefix_match(raw_match, prefix, sep, follower)
+                if verdict is None:
                     continue
-                elif prefix.islower():
-                    suggestion = f"{prefix}-{follower}"
-                    confidence = CONFIDENCE_REVIEW
-                    safe = False
-                    message = (
-                        f"Bentuk terikat sebelum kata berhuruf kapital atau singkatan "
-                        f"diberi tanda hubung menurut EYD V: '{suggestion}'."
-                    )
-                else:
-                    suggestion = f"{prefix}{follower_lower}"
-                    confidence = CONFIDENCE_REVIEW
-                    safe = False
-                    message = (
-                        f"Tinjau penulisan bentuk terikat '{raw_match}': gunakan "
-                        f"'{suggestion}' (atau '{prefix}-{follower}' jika diikuti nama diri)."
-                    )
-
-                if suggestion == raw_match:
-                    continue
+                suggestion, confidence, safe, message = verdict
 
                 occupied.append(match.span())
                 issues.append(
@@ -349,7 +354,7 @@ def detect_redundant_phrase_issues(
         return []
 
     sorted_keys = sorted(normalized_phrases.keys(), key=len, reverse=True)
-    joined = "|".join(_phrase_to_regex(phrase) for phrase in sorted_keys)
+    joined = "|".join(phrase_to_regex(phrase) for phrase in sorted_keys)
     pattern = re.compile(rf"(?<!\w)(?:{joined})(?!\w)", re.IGNORECASE)
 
     issues: list[Issue] = []

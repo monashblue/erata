@@ -168,7 +168,7 @@ def export_audit_report_md(
     )
 
     lines: list[str] = [
-        "# Laporan Audit Naskah (SuntingLokal v2.0)",
+        "# Laporan Audit Naskah (Erata v2.0)",
         "",
         f"- **Sumber naskah:** {source_label}",
         "",

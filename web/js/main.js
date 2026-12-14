@@ -317,10 +317,13 @@ const inspector = createInspectorController({
     const updated = editor.applyReplacement(
       issue.start,
       issue.end,
-      issue.suggestion
+      issue.suggestion,
+      issue.original
     );
     if (updated !== null) {
       showToast("Perbaikan diterapkan.", "success");
+    } else {
+      showToast("Teks sudah berubah. Tunggu pemeriksaan ulang lalu coba lagi.", "info");
     }
   },
   onDismissIssue: (issue) => {
@@ -655,7 +658,7 @@ async function bootstrap() {
     setSyncStatus("error", "Offline");
     showError(
       err.message ||
-        "Server lokal SuntingLokal belum aktif. Jalankan uvicorn terlebih dahulu."
+        "Server lokal Erata belum aktif. Jalankan uvicorn terlebih dahulu."
     );
   }
 }

@@ -109,7 +109,7 @@ class TestExporter(unittest.TestCase):
         report_bytes = export_audit_report_md(result, source_filename="esai.docx")
         report_md = report_bytes.decode("utf-8")
 
-        self.assertIn("# Laporan Audit Naskah (SuntingLokal v2.0)", report_md)
+        self.assertIn("# Laporan Audit Naskah (Erata v2.0)", report_md)
         self.assertIn("esai.docx", report_md)
         self.assertIn("`Aktifitas`", report_md)
         self.assertIn("`Aktivitas`", report_md)

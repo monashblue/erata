@@ -11,6 +11,8 @@ from core.models import (
     ParagraphSpan,
     iter_paragraph_spans,
     make_issue,
+    overlaps_any,
+    phrase_to_regex,
     preserve_case,
 )
 
@@ -21,17 +23,6 @@ LEXICAL_WORD_PATTERN = re.compile(
 
 def normalize_lookup_key(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace("’", "'").strip().lower())
-
-
-def _phrase_to_regex(phrase: str) -> str:
-    escaped = re.escape(phrase)
-    escaped = escaped.replace(r"\ ", r"\s+")
-    escaped = escaped.replace(r"\'", "'").replace("'", r"['’]")
-    return escaped
-
-
-def _overlaps_any(start: int, end: int, spans: Sequence[tuple[int, int]]) -> bool:
-    return any(start < sp_end and end > sp_start for sp_start, sp_end in spans)
 
 
 def detect_lexical_issues(
@@ -73,7 +64,7 @@ def detect_lexical_issues(
     multi_pattern: re.Pattern[str] | None = None
     if multi_entries:
         sorted_phrases = sorted(multi_entries.keys(), key=len, reverse=True)
-        joined = "|".join(_phrase_to_regex(phrase) for phrase in sorted_phrases)
+        joined = "|".join(phrase_to_regex(phrase) for phrase in sorted_phrases)
         multi_pattern = re.compile(rf"(?<!\w)(?:{joined})(?!\w)", re.IGNORECASE)
 
     issues: list[Issue] = []
@@ -118,7 +109,7 @@ def detect_lexical_issues(
 
         if single_entries:
             for match in LEXICAL_WORD_PATTERN.finditer(line):
-                if _overlaps_any(match.start(), match.end(), occupied):
+                if overlaps_any(match.start(), match.end(), occupied):
                     continue
                 raw_word = match.group(0)
                 norm_key = normalize_lookup_key(raw_word)

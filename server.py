@@ -19,7 +19,7 @@ from core.analyzer import (
     AnalysisConfig,
     extract_words,
 )
-from core.engine import analyze_document
+from core.engine import DocumentAnalysisResult, analyze_document
 from core.exporter import (
     EXPORT_MIME_TYPES,
     build_content_disposition,
@@ -290,12 +290,21 @@ def create_app(
     web_dir: Path | None = None,
 ) -> FastAPI:
     app = FastAPI(
-        title="SuntingLokal API",
+        title="Erata API",
         version=APP_VERSION,
         description="Server lokal offline untuk swasunting naskah bahasa Indonesia.",
     )
     dict_store = store or DictionaryStore()
     active_web_dir = Path(web_dir) if web_dir is not None else DEFAULT_WEB_DIR
+
+    def _analyze(payload: AnalyzeRequest | ExportRequest) -> DocumentAnalysisResult:
+        _validate_text_byte_limit(payload.text)
+        config = payload.config.to_domain() if payload.config is not None else None
+        return analyze_document(
+            text=payload.text,
+            config=config,
+            **dict_store.get_analysis_bundle(),
+        )
 
     @app.exception_handler(EmptyInputError)
     async def handle_empty_input(_: Request, exc: EmptyInputError) -> JSONResponse:
@@ -342,7 +351,7 @@ def create_app(
     def health_check() -> dict[str, Any]:
         return {
             "status": "ok",
-            "app": "SuntingLokal",
+            "app": "Erata",
             "version": APP_VERSION,
             "dictionaries": dict_store.get_counts(),
         }
@@ -387,21 +396,7 @@ def create_app(
 
     @app.post("/api/analyze")
     def analyze_endpoint(payload: AnalyzeRequest) -> dict[str, Any]:
-        _validate_text_byte_limit(payload.text)
-        config = payload.config.to_domain() if payload.config is not None else None
-        bundle = dict_store.get_analysis_bundle()
-        result = analyze_document(
-            text=payload.text,
-            config=config,
-            stopwords=bundle["stopwords"],
-            kbbi_map=bundle["kbbi_map"],
-            bound_forms=bundle["bound_forms"],
-            di_ke_rules=bundle["di_ke_rules"],
-            redundant_phrases=bundle["redundant_phrases"],
-            user_dictionary=bundle["user_dictionary"],
-            whitelist=bundle["whitelist"],
-        )
-        return result.to_dict()
+        return _analyze(payload).to_dict()
 
     @app.get("/api/dictionary")
     def get_dictionary_state() -> dict[str, Any]:
@@ -478,21 +473,8 @@ def create_app(
                 payload.filename, extension=".md", suffix="-suntingan"
             )
         else:
-            config = payload.config.to_domain() if payload.config is not None else None
-            bundle = dict_store.get_analysis_bundle()
-            result = analyze_document(
-                text=payload.text,
-                config=config,
-                stopwords=bundle["stopwords"],
-                kbbi_map=bundle["kbbi_map"],
-                bound_forms=bundle["bound_forms"],
-                di_ke_rules=bundle["di_ke_rules"],
-                redundant_phrases=bundle["redundant_phrases"],
-                user_dictionary=bundle["user_dictionary"],
-                whitelist=bundle["whitelist"],
-            )
             content = export_audit_report_md(
-                result=result,
+                result=_analyze(payload),
                 source_filename=payload.filename,
             )
             download_name = sanitize_export_filename(
@@ -521,6 +503,10 @@ def create_app(
                 "File web/index.html belum tersedia.",
             )
         return FileResponse(index_path)
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def serve_favicon() -> Response:
+        return FileResponse(active_web_dir / "favicon.ico")
 
     return app
 

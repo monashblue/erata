@@ -32,7 +32,7 @@ async function requestJson(url, options = {}) {
     response = await fetch(url, options);
   } catch {
     throw new ApiError(
-      "Tidak dapat terhubung ke server lokal SuntingLokal. Pastikan uvicorn masih berjalan."
+      "Tidak dapat terhubung ke server lokal Erata. Pastikan uvicorn masih berjalan."
     );
   }
 

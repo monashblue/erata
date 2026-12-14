@@ -10,18 +10,12 @@ from pathlib import Path
 
 from core.analyzer import (
     AnalysisConfig,
-    NonStandardWordFinding,
-    RepeatedWord,
-    analyze_text,
     calculate_basic_stats,
-    detect_dense_paragraphs,
-    detect_long_sentences,
-    detect_nonstandard_words,
-    detect_word_repetitions,
     extract_words,
     split_paragraphs,
     split_sentences,
 )
+from core.engine import analyze_document
 from core.reader import (
     MAX_FILE_SIZE_BYTES,
     EmptyInputError,
@@ -157,55 +151,58 @@ class TestCoreAnalysis(unittest.TestCase):
             ["Tulisan", "bertele-tele", "dalam", "buku", "non-fiksi"],
         )
 
-    def test_detect_long_sentences_and_dense_paragraphs(self) -> None:
+    def test_style_thresholds_are_exclusive_upper_bounds(self) -> None:
         exact_sentence = " ".join(["kata"] * 25) + "."
         long_sentence = " ".join(["kalimat"] * 26) + "."
-        long_findings = detect_long_sentences([exact_sentence, long_sentence], max_words=25)
-        self.assertEqual(len(long_findings), 1)
-        self.assertEqual(long_findings[0].paragraph_index, 2)
-        self.assertEqual(long_findings[0].word_count, 26)
+        config = AnalysisConfig(max_sentence_words=25, max_paragraph_words=120)
+        result = analyze_document(f"{exact_sentence}\n{long_sentence}", config=config)
+        long_items = [i for i in result.issues if i.rule_id == "style_long_sentence"]
+        self.assertEqual(len(long_items), 1)
+        self.assertEqual(long_items[0].paragraph_index, 2)
 
         exact_para = " ".join(["kata"] * 120) + "."
         dense_para = "Paragraf padat " + " ".join(["isi"] * 119) + "."
-        dense_findings = detect_dense_paragraphs([exact_para, dense_para], max_words=120)
-        self.assertEqual(len(dense_findings), 1)
-        self.assertEqual(dense_findings[0].paragraph_index, 2)
-        self.assertEqual(dense_findings[0].word_count, 121)
+        result = analyze_document(f"{exact_para}\n{dense_para}", config=config)
+        dense_items = [i for i in result.issues if i.rule_id == "style_dense_paragraph"]
+        self.assertEqual(len(dense_items), 1)
+        self.assertEqual(dense_items[0].paragraph_index, 2)
 
-    def test_detect_word_repetitions_per_paragraph(self) -> None:
-        paragraphs = [
-            "Yang dan yang di yang ke 2025 2025 2025. Naskah ini membahas naskah lama.",
-            "Ide, Ide, dan IDE dibahas. Ab ab ab. Riset riset riset riset.",
-        ]
-        findings = detect_word_repetitions(paragraphs, min_count=3)
-        self.assertEqual(len(findings), 1)
-        self.assertEqual(findings[0].paragraph_index, 2)
-        self.assertEqual(
-            findings[0].repeated_words,
-            (
-                RepeatedWord(word="riset", count=4),
-                RepeatedWord(word="ide", count=3),
-            ),
+    def test_word_repetition_is_per_paragraph_and_skips_stopwords(self) -> None:
+        text = (
+            "Yang dan yang di yang ke 2025 2025 2025. Naskah ini membahas naskah lama.\n"
+            "Ide, Ide, dan IDE dibahas. Ab ab ab. Riset riset riset riset."
         )
+        result = analyze_document(text, config=AnalysisConfig(min_word_repetition=3, min_repetition_word_length=3))
+        items = [i for i in result.issues if i.rule_id == "style_word_repetition"]
+        self.assertTrue(items)
+        self.assertTrue(all(i.paragraph_index == 2 for i in items))
+        words = {i.original.lower() for i in items}
+        self.assertEqual(words, {"ide", "riset"})
 
-    def test_detect_nonstandard_words_whole_word_only(self) -> None:
+    def test_nonstandard_words_whole_word_only(self) -> None:
         text = (
             "Analisa resiko bisnis itu bisa habis dalam sekejap. "
             "Praktek analisa harian wajib diperiksa ulang."
         )
-        findings = detect_nonstandard_words(text)
+        result = analyze_document(text)
+        found = sorted(
+            (i.original.lower(), i.suggestion.lower())
+            for i in result.issues
+            if i.rule_id == "kbbi_nonstandard"
+        )
         self.assertEqual(
-            findings,
+            found,
             [
-                NonStandardWordFinding(word="analisa", suggestion="analisis", count=2),
-                NonStandardWordFinding(word="praktek", suggestion="praktik", count=1),
-                NonStandardWordFinding(word="resiko", suggestion="risiko", count=1),
+                ("analisa", "analisis"),
+                ("analisa", "analisis"),
+                ("praktek", "praktik"),
+                ("resiko", "risiko"),
             ],
         )
 
     def test_custom_config_changes_results_and_validates_bounds(self) -> None:
         text = "Kalimat pertama berisi enam kata saja. Penulis menulis artikel dengan fokus fokus."
-        strict = analyze_text(
+        strict = analyze_document(
             text,
             config=AnalysisConfig(
                 max_sentence_words=5,
@@ -213,7 +210,7 @@ class TestCoreAnalysis(unittest.TestCase):
                 min_word_repetition=2,
             ),
         )
-        relaxed = analyze_text(
+        relaxed = analyze_document(
             text,
             config=AnalysisConfig(
                 max_sentence_words=25,
@@ -221,12 +218,16 @@ class TestCoreAnalysis(unittest.TestCase):
                 min_word_repetition=3,
             ),
         )
-        self.assertEqual(len(strict.long_sentences), 2)
-        self.assertEqual(len(strict.dense_paragraphs), 1)
-        self.assertEqual(len(strict.word_repetitions), 1)
-        self.assertEqual(len(relaxed.long_sentences), 0)
-        self.assertEqual(len(relaxed.dense_paragraphs), 0)
-        self.assertEqual(len(relaxed.word_repetitions), 0)
+
+        def count(result, rule_id):
+            return len([i for i in result.issues if i.rule_id == rule_id])
+
+        self.assertEqual(count(strict, "style_long_sentence"), 2)
+        self.assertEqual(count(strict, "style_dense_paragraph"), 1)
+        self.assertGreaterEqual(count(strict, "style_word_repetition"), 1)
+        self.assertEqual(count(relaxed, "style_long_sentence"), 0)
+        self.assertEqual(count(relaxed, "style_dense_paragraph"), 0)
+        self.assertEqual(count(relaxed, "style_word_repetition"), 0)
 
         with self.assertRaises(InvalidConfigError):
             AnalysisConfig(max_sentence_words=0)
@@ -240,34 +241,34 @@ class TestEdgeCasesAndPerformance(unittest.TestCase):
     def test_empty_and_whitespace_inputs(self) -> None:
         for empty_sample in ("", " ", "\n\n\t  \r\n", "\ufeff   "):
             with self.assertRaises(EmptyInputError):
-                analyze_text(empty_sample)
+                analyze_document(empty_sample)
 
     def test_symbol_and_emoji_only_text_does_not_crash(self) -> None:
         symbol_text = "!!! ??? --- @@@ ###\n\n😀 🔥 ✨ < > &"
-        result = analyze_text(symbol_text)
-        self.assertEqual(result.stats.word_count, 0)
-        self.assertEqual(result.stats.sentence_count, 0)
-        self.assertEqual(result.stats.paragraph_count, 2)
-        self.assertEqual(result.stats.avg_words_per_sentence, 0.0)
-        self.assertEqual(result.stats.reading_time_minutes, 0)
-        self.assertEqual(len(result.long_sentences), 0)
-        self.assertEqual(len(result.dense_paragraphs), 0)
-        self.assertEqual(len(result.word_repetitions), 0)
-        self.assertEqual(len(result.nonstandard_words), 0)
+        stats = calculate_basic_stats(symbol_text)
+        self.assertEqual(stats.word_count, 0)
+        self.assertEqual(stats.sentence_count, 0)
+        self.assertEqual(stats.paragraph_count, 2)
+        self.assertEqual(stats.avg_words_per_sentence, 0.0)
+        self.assertEqual(stats.reading_time_minutes, 0)
+        result = analyze_document(symbol_text)
+        self.assertFalse([i for i in result.issues if i.category in {"kbbi", "gaya"}])
 
 
     def test_markdown_horizontal_rule_and_text_without_punctuation(self) -> None:
         text = "Judul Tanpa Titik\n\n---\n\nIsi paragraf tanpa tanda titik di akhir"
-        result = analyze_text(text)
-        self.assertEqual(result.stats.paragraph_count, 3)
-        self.assertEqual(result.stats.sentence_count, 2)
-        self.assertEqual(result.stats.word_count, 10)
+        stats = calculate_basic_stats(text)
+        self.assertEqual(stats.paragraph_count, 3)
+        self.assertEqual(stats.sentence_count, 2)
+        self.assertEqual(stats.word_count, 10)
 
     def test_nul_bytes_and_consecutive_abbreviations(self) -> None:
         text = "Dr.\x00 Prof. Budi, S.H. dkk. mencatat hasil analisa 2.5 persen."
-        result = analyze_text(text)
+        result = analyze_document(text)
         self.assertEqual(result.stats.sentence_count, 1)
-        self.assertEqual(len(result.nonstandard_words), 1)
+        self.assertEqual(
+            len([i for i in result.issues if i.rule_id == "kbbi_nonstandard"]), 1
+        )
 
     def test_corrupted_invalid_and_boundary_files(self) -> None:
         from docx import Document
@@ -325,7 +326,7 @@ class TestEdgeCasesAndPerformance(unittest.TestCase):
         document = "\n\n".join([paragraph] * 30)
 
         start = time.perf_counter()
-        result = analyze_text(document)
+        result = analyze_document(document)
         elapsed = time.perf_counter() - start
 
         self.assertEqual(result.stats.word_count, 3000)

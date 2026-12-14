@@ -42,7 +42,7 @@ class TestApiEndpoints(unittest.TestCase):
     def test_root_and_health(self) -> None:
         root_res = self.client.get("/")
         self.assertEqual(root_res.status_code, 200)
-        self.assertIn("SuntingLokal", root_res.text)
+        self.assertIn("Erata", root_res.text)
 
         health_res = self.client.get("/api/health")
         self.assertEqual(health_res.status_code, 200)
@@ -270,7 +270,7 @@ class TestApiEndpoints(unittest.TestCase):
             'filename="esai-laporan-audit.md"',
             report_res.headers["content-disposition"],
         )
-        self.assertIn("# Laporan Audit Naskah (SuntingLokal v2.0)", report_res.text)
+        self.assertIn("# Laporan Audit Naskah (Erata v2.0)", report_res.text)
 
         bad_fmt = self.client.post(
             "/api/export",
