@@ -1,4 +1,4 @@
-# Erata v2.0
+# Erata v1.0
 
 Alat swasunting bahasa Indonesia berbasis aturan (*rule-based*) untuk penulis non-fiksi, esais, dan editor. Aplikasi berjalan **100% lokal dan offline** di `127.0.0.1` tanpa koneksi internet, tanpa API berbayar, dan tanpa database eksternal.
 
