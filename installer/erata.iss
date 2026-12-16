@@ -1,18 +1,18 @@
 ; Skrip Inno Setup untuk Erata. Dipanggil dari workflow dengan /DAppVersion=x.y.z
-#ifndef AppVersion
-  #define AppVersion "0.0.0"
-#endif
+ifndef AppVersion
+  define AppVersion "2.0.0"
+endif
 
 [Setup]
 AppId={{B6D3F1E2-5A47-4C0B-9E1A-7C2D8F4A3E61}
 AppName=Erata
-AppVersion={#AppVersion}
-AppPublisher=Erata
+AppVersion={AppVersion}
+AppPublisher=MonashBlue
 DefaultDirName={localappdata}\Programs\Erata
 DefaultGroupName=Erata
 PrivilegesRequired=lowest
 OutputDir=..\installer-out
-OutputBaseFilename=Erata-Setup-{#AppVersion}
+OutputBaseFilename=Erata-Setup-{AppVersion}
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
